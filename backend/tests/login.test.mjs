@@ -18,8 +18,9 @@ function request(email = 'student@rmutp.ac.th', value = password) {
 }
 function database(user) {
   const sessions = new Map();
-  return {
+  const db = {
     users: 'users', sessions: 'sessions', now: 'CURRENT_TIMESTAMP', saved: sessions,
+    transaction: (work) => work(db),
     async execute(sql, params) {
       if (sql.startsWith('INSERT INTO sessions')) {
         sessions.set(params[0].toString('hex'), { userId: params[1], expires: params[2] });
@@ -33,10 +34,11 @@ function database(user) {
         return [session && session.expires > new Date() && user?.email_verified_at
           ? [{ ...user, expires_at: session.expires }] : []];
       }
-      assert.equal(params[0], 'student@rmutp.ac.th');
+      assert.equal(params[0], sql.endsWith('FOR UPDATE') ? user.id : 'student@rmutp.ac.th');
       return [user ? [user] : []];
     },
   };
+  return db;
 }
 const user = { id: 42, display_name: 'Student', role: 'student', password_hash: encoded, email_verified_at: new Date() };
 

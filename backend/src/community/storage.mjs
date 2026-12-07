@@ -23,22 +23,34 @@ export function createPostStorage(env = process.env, fetchStorage = fetch) {
     return response.json();
   }
   const encoded = (path) => path.split('/').map(encodeURIComponent).join('/');
+  async function sign(path, expiresIn = 3600) {
+    const result = await call(`/object/sign/${postBucket}/${encoded(path)}`, { expiresIn });
+    if (typeof result.signedURL !== 'string' || !result.signedURL.startsWith('/object/sign/')) {
+      fail(503, 'media_unavailable');
+    }
+    return `${base}/storage/v1${result.signedURL}`;
+  }
+  const avatars = new Map();
   return {
     ready,
     upload: (path, bytes) =>
       call(`/object/${postBucket}/${encoded(path)}`, bytes, 'POST', true),
-    remove: (path) =>
-      call(`/object/${postBucket}`, { prefixes: [path] }, 'DELETE'),
-    async sign(path) {
-      const result = await call(`/object/sign/${postBucket}/${encoded(path)}`, {
-        expiresIn: 3600,
+    remove(path) {
+      avatars.delete(path);
+      return call(`/object/${postBucket}`, { prefixes: [path] }, 'DELETE');
+    },
+    sign,
+    async avatarUrl(path) {
+      if (!ready || !path) return undefined;
+      const cached = avatars.get(path);
+      if (cached?.until > Date.now()) return cached.url;
+      const url = sign(path, 86400).catch(() => {
+        if (avatars.get(path)?.url === url) avatars.delete(path);
+        return undefined;
       });
-      if (
-        typeof result.signedURL !== 'string' ||
-        !result.signedURL.startsWith('/object/sign/')
-      )
-        fail(503, 'media_unavailable');
-      return `${base}/storage/v1${result.signedURL}`;
+      if (avatars.size >= 500) avatars.delete(avatars.keys().next().value);
+      avatars.set(path, { url, until: Date.now() + 10 * 60_000 });
+      return url;
     },
     setup: () =>
       call('/bucket', {
@@ -51,7 +63,7 @@ export function createPostStorage(env = process.env, fetchStorage = fetch) {
   };
 }
 
-export async function sanitizeImage(base64) {
+export async function sanitizeImage(base64, { avatar = false } = {}) {
   if (
     typeof base64 !== 'string' ||
     base64.length > 7_000_000 ||
@@ -74,10 +86,10 @@ export async function sanitizeImage(base64) {
     const { data, info } = await image
       .rotate()
       .resize({
-        width: 1920,
-        height: 1920,
-        fit: 'inside',
-        withoutEnlargement: true,
+        width: avatar ? 512 : 1920,
+        height: avatar ? 512 : 1920,
+        fit: avatar ? 'cover' : 'inside',
+        withoutEnlargement: !avatar,
       })
       .webp({ quality: 82 })
       .toBuffer({ resolveWithObject: true });

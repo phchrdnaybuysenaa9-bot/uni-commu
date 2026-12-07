@@ -1,13 +1,11 @@
-import { randomBytes, scrypt } from 'node:crypto';
-import { promisify } from 'node:util';
+import { randomBytes } from 'node:crypto';
 import { readJson } from '../http/read-json.mjs';
 import { createEmailOtp, hashChallenge, hashOtp } from './email-otp.mjs';
 import { reserveOtpRequest } from './otp-quota.mjs';
 import { checkRegistrationPassword } from './password-policy.mjs';
+import { hashPassword } from './password-hash.mjs';
 import { normalizeUniversityEmail } from './university-email.mjs';
-
-const deriveKey = promisify(scrypt);
-const scryptOptions = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
+import { normalizeDisplayName } from './profile.mjs';
 
 export async function register(request, pool, deliver, local) {
   const result = await readJson(request);
@@ -19,8 +17,8 @@ export async function register(request, pool, deliver, local) {
     return { status: 400, body: { error: 'university_email_required' } };
   }
 
-  const displayName = typeof input?.displayName === 'string' ? input.displayName.trim() : '';
-  if (!displayName || [...displayName].length > 100) {
+  const displayName = normalizeDisplayName(input?.displayName);
+  if (!displayName) {
     return { status: 400, body: { error: 'invalid_display_name' } };
   }
 
@@ -31,10 +29,7 @@ export async function register(request, pool, deliver, local) {
   if (!local && !deliver) return { status: 503, body: { error: 'email_delivery_unavailable' } };
 
   try {
-    const salt = randomBytes(16);
-    const hash = await deriveKey(password, salt, 32, scryptOptions);
-    const { N, r, p } = scryptOptions;
-    const passwordHash = `scrypt$${N}$${r}$${p}$${salt.toString('hex')}$${hash.toString('hex')}`;
+    const passwordHash = await hashPassword(password);
     const challenge = randomBytes(32).toString('base64url');
     const challengeHash = hashChallenge(challenge);
     const code = createEmailOtp();

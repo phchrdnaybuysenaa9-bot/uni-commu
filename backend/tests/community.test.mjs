@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import { createCommunityHandler } from '../src/community/routes.mjs';
 import { createSession } from '../src/auth/session.mjs';
 import { sanitizeImage } from '../src/community/storage.mjs';
+import { CLUB_ID } from '../src/community/campus.mjs';
 
 test('community persistence, ownership, pagination, multi-faculty scope, comments and media', async (t) => {
   const pg = new PGlite();
@@ -30,6 +31,12 @@ test('community persistence, ownership, pagination, multi-faculty scope, comment
       'utf8',
     ),
   );
+  await pg.exec(await readFile(new URL('../../supabase/migrations/20261123090000_post_options.sql',import.meta.url),'utf8'));
+  await pg.exec(await readFile(new URL('../../supabase/migrations/20261126120000_north_campus_club.sql',import.meta.url),'utf8'));
+  await pg.exec(await readFile(new URL('../../supabase/migrations/20261204090000_post_announcements.sql',import.meta.url),'utf8'));
+  await pg.exec(await readFile(new URL('../../supabase/migrations/20261205090000_direct_announcements.sql',import.meta.url),'utf8'));
+  await pg.exec(await readFile(new URL('../../supabase/migrations/20261205100000_profile_avatars.sql',import.meta.url),'utf8'));
+  await pg.exec(await readFile(new URL('../../supabase/migrations/20261207100000_hide_reported_posts.sql',import.meta.url),'utf8'));
   const adapter = (client) => ({
     dialect: 'postgres',
     users: 'unicommu.users',
@@ -181,36 +188,21 @@ test('community persistence, ownership, pagination, multi-faculty scope, comment
       );
     },
   );
-  const faculties = [randomUUID(), randomUUID(), randomUUID()];
-  const program = randomUUID();
-  const organization = randomUUID();
+  const catalog = (await request('/catalog')).body;
+  const science = catalog.faculties[0].id;
+  const outside = randomUUID();
+  const organization = CLUB_ID;
   await t.test(
-    'approved club can assign multiple faculties and programs; unapproved department cannot',
+    'approved club can publish for multiple science programs; unapproved department cannot',
     async () => {
-      for (const [i, id] of faculties.entries())
-        await pg.query(
-          'INSERT INTO unicommu.faculties(id,name) VALUES ($1,$2)',
-          [id, 'Faculty ' + i],
-        );
-      await pg.query(
-        'INSERT INTO unicommu.programs(id,faculty_id,name) VALUES ($1,$2,$3)',
-        [program, faculties[1], 'Program B'],
-      );
-      await pg.query(
-        'INSERT INTO unicommu.organizations(id,name,kind) VALUES ($1,$2,$3)',
-        [organization, 'Club A', 'student_club'],
-      );
-      for (const id of faculties.slice(0, 2))
-        await pg.query(
-          'INSERT INTO unicommu.organization_faculties VALUES ($1,$2)',
-          [organization, id],
-        );
       const input = {
-        facultyIds: faculties.slice(0, 2),
-        programIds: [program],
+        body: 'ประกาศจากผู้เผยแพร่',
+        clientRequestId: randomUUID(),
+        facultyIds: [science],
+        programIds: catalog.programs.slice(0, 2).map(p => p.id),
       };
       assert.equal(
-        (await request(`/posts/${postId}/labels`, 'PUT', input, users[2]))
+        (await request('/announcements', 'POST', input, users[2]))
           .status,
         403,
       );
@@ -219,39 +211,38 @@ test('community persistence, ownership, pagination, multi-faculty scope, comment
         [organization, users[2].user.id, users[3].user.id],
       );
       const labelled = await request(
-        `/posts/${postId}/labels`,
-        'PUT',
+        '/announcements',
+        'POST',
         input,
         users[2],
       );
-      assert.equal(labelled.status, 200);
-      assert.equal(labelled.body.item.faculties.length, 2);
-      assert.equal(labelled.body.item.programs.length, 1);
+      assert.equal(labelled.status, 201);
+      assert.equal(labelled.body.item.faculties.length, 1);
+      assert.equal(labelled.body.item.programs.length, 2);
       assert.equal(
         (
           await request(
-            `/posts/${postId}/labels`,
-            'PUT',
-            { facultyIds: [faculties[2]] },
+            '/announcements',
+            'POST',
+            { ...input, clientRequestId: randomUUID(), facultyIds: [outside] },
             users[2],
           )
         ).status,
-        403,
+        400,
       );
-      await request(
-        `/posts/${postId}/labels`,
-        'PUT',
-        { facultyIds: [faculties[2]] },
+      assert.equal((await request(
+        '/announcements',
+        'POST',
+        input,
         users[3],
-      );
-      await request(`/posts/${postId}/labels`, 'PUT', input, users[2]);
+      )).status,403);
       assert.equal(
         (await request(`/posts/${postId}`)).body.item.faculties.length,
-        3,
+        0,
       );
       const [audit] = await db.execute(
         'SELECT assigned_by FROM unicommu.post_faculties WHERE post_id=? AND faculty_id=?',
-        [postId, faculties[0]],
+        [labelled.body.item.id, science],
       );
       assert.equal(String(audit[0].assigned_by), users[2].user.id);
     },

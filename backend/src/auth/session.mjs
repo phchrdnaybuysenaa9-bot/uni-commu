@@ -23,19 +23,22 @@ function bearerToken(request) {
   return match?.[1];
 }
 
-export async function currentSession(request, pool) {
+export async function currentSession(request, pool, storage) {
   const token = bearerToken(request);
   if (!token) return invalidSession();
   try {
     const [users] = await pool.execute(
-      `SELECT u.id, u.display_name, u.role, s.expires_at FROM ${pool.sessions} s
+      `SELECT u.id, u.display_name, u.role, s.expires_at${storage ? ', u.avatar_object_path' : ''} FROM ${pool.sessions} s
        JOIN ${pool.users} u ON u.id = s.user_id
        WHERE s.token_hash = ? AND s.expires_at > ${pool.now}
          AND u.email_verified_at IS NOT NULL`,
       [hashSessionToken(token)],
     );
     if (!users.length) return invalidSession();
-    return { status: 200, body: { user: publicUser(users[0]), expiresAt: new Date(users[0].expires_at).toISOString() } };
+    const user = publicUser(users[0]);
+    const avatarUrl = await storage?.avatarUrl(users[0].avatar_object_path);
+    if (avatarUrl) user.avatarUrl = avatarUrl;
+    return { status: 200, body: { user, expiresAt: new Date(users[0].expires_at).toISOString() } };
   } catch (error) {
     console.error('Session check failed:', error.code ?? error.name);
     return { status: 503, body: { error: 'login_unavailable' } };

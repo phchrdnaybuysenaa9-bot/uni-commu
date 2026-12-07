@@ -1,23 +1,21 @@
-import { createHash, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { readJson } from '../http/read-json.mjs';
 import { normalizeUniversityEmail } from './university-email.mjs';
 import { createSession } from './session.mjs';
+import { derivePasswordKey, scryptOptions } from './password-hash.mjs';
 
-const deriveKey = promisify(scrypt);
-const options = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
 // Missing users still perform the same password derivation.
 const dummyHash = `scrypt$32768$8$3$${'00'.repeat(16)}$${'00'.repeat(32)}`;
 
 export async function verifyPassword(password, encoded) {
   const match = /^scrypt\$32768\$8\$3\$([a-f0-9]{32})\$([a-f0-9]{64})$/.exec(encoded ?? '');
   const actual = match ?? /^scrypt\$32768\$8\$3\$([a-f0-9]{32})\$([a-f0-9]{64})$/.exec(dummyHash);
-  const derived = await deriveKey(password.normalize('NFC'), Buffer.from(actual[1], 'hex'), 32, options);
+  const derived = await derivePasswordKey(password.normalize('NFC'), Buffer.from(actual[1], 'hex'), 32, scryptOptions);
   return timingSafeEqual(derived, Buffer.from(actual[2], 'hex')) && Boolean(match);
 }
 
 // Bounded per-process limiter. Do not trust client-supplied X-Forwarded-For.
-export function createLoginHandler({ now = Date.now } = {}) {
+export function createLoginHandler({ now = Date.now, storage } = {}) {
   const attempts = new Map();
   let active = 0;
   function allow(key, maximum) {
@@ -56,7 +54,19 @@ export function createLoginHandler({ now = Date.now } = {}) {
       const valid = await verifyPassword(password, user?.password_hash ?? dummyHash);
       if (!user || !valid) return { status: 401, body: { error: 'invalid_credentials' } };
       if (!user.email_verified_at) return { status: 403, body: { error: 'email_not_verified' } };
-      return { status: 200, body: await createSession(pool, user) };
+      const { avatarPath, ...result } = await pool.transaction(async (tx) => {
+        // Reset and login lock the same row before changing sessions.
+        const [[current]] = await tx.execute(
+          `SELECT id, display_name, role, password_hash, email_verified_at${storage ? ', avatar_object_path' : ''} FROM ${tx.users} WHERE id = ? FOR UPDATE`, [user.id],
+        );
+        if (!current?.email_verified_at || current.password_hash !== user.password_hash) {
+          return { status: 401, body: { error: 'invalid_credentials' } };
+        }
+        return { status: 200, body: await createSession(tx, current), avatarPath: current.avatar_object_path };
+      });
+      const avatarUrl = await storage?.avatarUrl(avatarPath);
+      if (avatarUrl) result.body.user.avatarUrl = avatarUrl;
+      return result;
     } catch (error) {
       console.error('Login failed:', error.code ?? error.name);
       return { status: 503, body: { error: 'login_unavailable' } };

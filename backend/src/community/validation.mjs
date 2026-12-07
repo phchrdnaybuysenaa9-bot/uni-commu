@@ -9,15 +9,17 @@ export const isRequestId = (value) =>
 export const textLength = (value) => [...value].length;
 export const normalizeBody = (value) =>
   typeof value === 'string' ? value.normalize('NFC').trim() : '';
-export function parsePost(input) {
+export function parsePost(input, { announcement = false } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const fields = ['body', 'category', 'mediaIds', 'clientRequestId'];
+  if (announcement) fields.push('facultyIds', 'programIds');
   if (
-    Object.keys(input).some(
-      (key) =>
-        !['body', 'category', 'mediaIds', 'clientRequestId'].includes(key),
-    )
+    Object.keys(input).some((key) => !fields.includes(key))
   )
     return null;
+  const facultyIds = input.facultyIds ?? [];
+  const programIds = input.programIds ?? [];
+  if (!validLabelIds(facultyIds, 30) || !validLabelIds(programIds, 100)) return null;
   const body = normalizeBody(input.body);
   const category = input.category ?? categories[2];
   const mediaIds = input.mediaIds ?? [];
@@ -46,7 +48,14 @@ export function parsePost(input) {
     mediaIds,
     tags,
     clientRequestId: input.clientRequestId,
+    announcement,
+    facultyIds: [...facultyIds].sort(),
+    programIds: [...programIds].sort(),
   };
+}
+
+function validLabelIds(ids, limit) {
+  return Array.isArray(ids) && ids.length <= limit && ids.every(isId) && new Set(ids).size === ids.length;
 }
 export function parseCursor(value) {
   if (!value) return null;

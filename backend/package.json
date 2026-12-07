@@ -7,7 +7,17 @@
     "check:email": "node --env-file-if-exists=.env scripts/check-email.mjs",
     "test": "node --test tests/*.test.mjs",
     "migrate:community": "node --env-file-if-exists=.env scripts/migrate-community.mjs",
-    "setup:storage": "node --env-file-if-exists=.env scripts/setup-post-storage.mjs"
+    "setup:storage": "node --env-file-if-exists=.env scripts/setup-post-storage.mjs",
+    "migrate:post-options": "node --env-file-if-exists=.env scripts/migrate-post-options.mjs",
+    "migrate:admin": "node --env-file-if-exists=.env scripts/migrate-admin.mjs",
+    "migrate:campus": "node --env-file-if-exists=.env scripts/migrate-campus.mjs",
+    "migrate:announcements": "node --env-file-if-exists=.env scripts/migrate-announcements.mjs",
+    "migrate:direct-announcements": "node --env-file-if-exists=.env scripts/migrate-direct-announcements.mjs",
+    "migrate:profile-avatars": "node --env-file-if-exists=.env scripts/migrate-profile-avatars.mjs",
+    "migrate:post-report-reviews": "node --env-file-if-exists=.env scripts/migrate-post-report-reviews.mjs",
+    "migrate:hide-reported-posts": "node --env-file-if-exists=.env scripts/migrate-hide-reported-posts.mjs",
+    "migrate:password-resets": "node --env-file-if-exists=.env scripts/migrate-password-resets.mjs",
+    "admin:bootstrap": "node --env-file-if-exists=.env scripts/bootstrap-admin.mjs"
   },
   "engines": {
     "node": ">=22.9.0"

@@ -71,7 +71,11 @@ test(
             (await call(`/posts/${id}/comments`)).body.items.length,
             1,
           );
-          assert.equal((await call('/catalog')).status, 200);
+      assert.equal((await call('/catalog')).status, 200);
+      assert.equal((await call(`/posts/${id}/notifications`,'PUT',{enabled:false})).body.item.notificationsEnabled,false);
+      assert.equal((await call('/notifications')).status,200);
+      assert.equal((await call(`/posts/${id}`,'DELETE')).status,200);
+      assert.equal((await call(`/posts/${id}`)).status,404);
           throw rollback;
         }),
         (error) => error === rollback,

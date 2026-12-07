@@ -6,8 +6,9 @@ if (missing.length) {
   console.error(`Email configuration incomplete: ${missing.join(', ')}`);
   process.exitCode = 1;
 } else {
-  const transport = createEmailTransport();
+  let transport;
   try {
+    transport = await createEmailTransport();
     await transport.verify();
     console.log('SMTP connection and authentication succeeded. No email was sent.');
     console.log('The From address must also be verified in Brevo; inbox delivery still needs an end-to-end test.');
@@ -16,6 +17,6 @@ if (missing.length) {
     if (error.code === 'EAUTH') console.error('Check SMTP_USER and the SMTP key (not the Brevo account password).');
     process.exitCode = 1;
   } finally {
-    transport.close();
+    transport?.close();
   }
 }
