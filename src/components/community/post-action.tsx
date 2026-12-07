@@ -22,9 +22,8 @@ type PostActionProps = {
 
 export function PostAction({ label, icon, selectedIcon, count, selected, expanded, dark, stacked = false, onPress }: PostActionProps) {
   const [pointerFocus, setPointerFocus] = useState(false);
-  const color = dark
-    ? selected ? colors.selected : colors.nightText
-    : selected ? colors.purple : colors.ink;
+  const color = selected ? colors.accentInk : colors.ink;
+  const iconColor = selected && selectedIcon === 'heartFilled' ? colors.likeActive : color;
   const webProps = Platform.OS === 'web'
     ? {
       dataSet: { postAction: dark ? 'dark' : 'light', pointerFocus: String(pointerFocus) },
@@ -45,7 +44,7 @@ export function PostAction({ label, icon, selectedIcon, count, selected, expande
       onPress={onPress}
       style={({ pressed }) => [styles.action, stacked && styles.stacked, pressed && { opacity: opacity.disabled }]}
     >
-      <Icon name={selected && selectedIcon ? selectedIcon : icon} color={color} large />
+      <Icon name={selected && selectedIcon ? selectedIcon : icon} color={iconColor} large />
       {count !== undefined && (
         <Text style={[styles.count, stacked && styles.stackedCount, { color }]}>{countFormatter.format(count)}</Text>
       )}

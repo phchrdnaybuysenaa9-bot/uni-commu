@@ -152,8 +152,8 @@ export function LaunchOverlay({ onComplete }: { onComplete?: () => void }) {
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, overflow: 'hidden' },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: circleSize, height: circleSize, borderRadius: circleSize / 2, backgroundColor: colors.purple },
+  circle: { width: circleSize, height: circleSize, borderRadius: circleSize / 2, backgroundColor: colors.background },
   brand: { position: 'absolute', top: '50%', left: '50%', width: 240, height: launchLogoSize, marginLeft: -120, marginTop: -launchLogoSize / 2, alignItems: 'center' },
-  name: { position: 'absolute', top: launchLogoSize + spacing.sm, width: 240, textAlign: 'center', fontSize: fontSize.brand, fontWeight: '800', color: colors.surface },
-  description: { position: 'absolute', alignSelf: 'center', maxWidth: 280, paddingHorizontal: spacing.lg, textAlign: 'center', fontSize: fontSize.body, lineHeight: 26, color: colors.surface },
+  name: { position: 'absolute', top: launchLogoSize + spacing.sm, width: 240, textAlign: 'center', fontSize: fontSize.brand, fontWeight: '800', color: colors.ink },
+  description: { position: 'absolute', alignSelf: 'center', maxWidth: 280, paddingHorizontal: spacing.lg, textAlign: 'center', fontSize: fontSize.body, lineHeight: 26, color: colors.ink },
 });

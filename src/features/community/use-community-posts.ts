@@ -1,19 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   communityRequest,
   contentFromApi,
   requestId,
+  type AnnouncementTarget,
   type ApiPost,
   type CommunityComment,
+  type CommunityCatalog,
 } from './community-api';
 import type { ContentItem } from './mock-data';
+import type { ReportReason } from './report-reasons';
+import {usePostNotifications} from './use-post-notifications';
+
+function isMissingPost(error: unknown) {
+  return error instanceof Error && 'code' in error && error.code === 'post_not_found';
+}
 
 export function useCommunityPosts() {
   const { session } = useAuth();
   const token = session?.token;
+  const account = session?.user;
   const [posts, setPosts] = useState<ContentItem[]>([]);
+  const visiblePosts = useMemo(() => account
+    ? posts.map(post => {
+      if (post.authorId !== account.id) return post;
+      const avatarUrl = account.avatarUrl ?? post.avatarUrl;
+      return post.author === account.name && post.avatarUrl === avatarUrl ? post : { ...post, author: account.name, avatarUrl };
+    })
+    : posts, [posts, account]);
   const [feedIds, setFeedIds] = useState<string[]>([]);
+  const [ownPostIds, setOwnPostIds] = useState<string[]>([]);
   const [category, setCategory] = useState('');
   const [loadedCategory, setLoadedCategory] = useState<string | null>(null);
   const [liked, setLiked] = useState<string[]>([]);
@@ -26,9 +43,11 @@ export function useCommunityPosts() {
   const [error, setError] = useState('');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [mediaEnabled, setMediaEnabled] = useState(false);
+  const [catalog,setCatalog]=useState<CommunityCatalog|null>(null);
   const busy = useRef(new Set<string>());
   const libraryRequested = useRef(false);
   const generation = useRef(0);
+  const unavailableIds = useRef(new Set<string>());
   const request = useCallback(
     <T>(path: string, method = 'GET', data?: object) => {
       if (!token) return Promise.reject(new Error('กรุณาเข้าสู่ระบบอีกครั้ง'));
@@ -36,7 +55,24 @@ export function useCommunityPosts() {
     },
     [token],
   );
-  const merge = useCallback((items: ApiPost[], replace = false) => {
+  const notifications=usePostNotifications(request,!!token);
+  const { forgetPostNotifications } = notifications;
+  const forgetPost = useCallback((id: string) => {
+    unavailableIds.current.add(id);
+    setPosts(old => old.filter(post => post.id !== id));
+    setFeedIds(old => old.filter(postId => postId !== id));
+    setOwnPostIds(old => old.filter(postId => postId !== id));
+    setLiked(old => old.filter(postId => postId !== id));
+    setSaved(old => old.filter(postId => postId !== id));
+    setComments(old => {
+      const next = { ...old };
+      delete next[id];
+      return next;
+    });
+    forgetPostNotifications(id);
+  }, [forgetPostNotifications]);
+  const merge = useCallback((incoming: ApiPost[], replace = false) => {
+    const items=incoming.filter(item=>item&&!unavailableIds.current.has(item.id));
     const converted = items.map(contentFromApi);
     setPosts((old) =>
       replace
@@ -62,7 +98,7 @@ export function useCommunityPosts() {
       request<{ items: ApiPost[]; nextCursor: string | null }>(
         `/posts${category ? `?category=${encodeURIComponent(category)}` : ''}`,
       ),
-      request<{ mediaEnabled: boolean }>('/catalog'),
+      request<CommunityCatalog>('/catalog'),
     ]);
   }, [request, category]);
   const applyData = useCallback(
@@ -72,6 +108,7 @@ export function useCommunityPosts() {
       setLoadedCategory(category);
       setNextCursor(page.nextCursor);
       setMediaEnabled(catalog.mediaEnabled);
+      setCatalog(catalog);
     },
     [merge, category],
   );
@@ -98,6 +135,7 @@ export function useCommunityPosts() {
         merge(bookmarks);
         merge(own);
         setSaved(bookmarks.map((post) => post.id));
+        setOwnPostIds(own.map(post => post.id));
       })
       .catch((e) =>
         setError(e instanceof Error ? e.message : 'โหลดรายการของคุณไม่ได้'),
@@ -201,29 +239,36 @@ export function useCommunityPosts() {
         } while (cursor);
         setComments((old) => ({ ...old, [id]: all }));
       } catch (e) {
+        if (isMissingPost(e)) { forgetPost(id); return; }
         setError(e instanceof Error ? e.message : 'โหลดความคิดเห็นไม่ได้');
       }
     },
-    [request],
+    [request, forgetPost],
   );
   const loadPost = useCallback(
     async (id: string) => {
       try {
         const r = await request<{ item: ApiPost }>(`/posts/${id}`);
         merge([r.item]);
+        return true;
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'โหลดโพสต์ไม่ได้');
+        if (isMissingPost(e)) forgetPost(id);
+        else setError(e instanceof Error ? e.message : 'โหลดโพสต์ไม่ได้');
+        return false;
       }
     },
-    [request, merge],
+    [request, merge, forgetPost],
   );
   return {
-    posts,
+    ...notifications,
+    posts: visiblePosts,
+    rememberPosts:merge,
     liked,
     saved,
     comments,
     loading: loading || (!!token && !error && loadedCategory !== category),
     feedIds,
+    ownPostIds,
     setCategory: (value: string) => {
       setError('');
       setCategory(value);
@@ -231,6 +276,8 @@ export function useCommunityPosts() {
     loadingMore,
     error,
     mediaEnabled,
+    catalog,
+    readOnly:session?.user.role==='admin'||catalog?.readOnly===true,
     nextCursor,
     refresh,
     loadMore,
@@ -238,6 +285,13 @@ export function useCommunityPosts() {
     clearError: () => setError(''),
     loadPost,
     loadLibrary,
+    deletePost:async(id:string)=>{
+      await request(`/posts/${id}`,'DELETE');
+      forgetPost(id);
+    },
+    setPostNotifications:async(id:string,enabled:boolean)=>{
+      const data=await request<{item:ApiPost}>(`/posts/${id}/notifications`,'PUT',{enabled});merge([data.item]);
+    },
     toggleLiked: (id: string) =>
       perform(`like:${id}`, async () => {
         const r = await request<{ item: ApiPost }>(
@@ -254,10 +308,11 @@ export function useCommunityPosts() {
         );
         merge([r.item]);
       }),
-    report: (id: string) =>
-      perform(`report:${id}`, async () => {
-        await request(`/posts/${id}/report`, 'PUT');
-      }),
+    report: async (id: string, reason: ReportReason, detail: string) => {
+      const response = await request<{ item: ApiPost } | { hidden: true }>(`/posts/${id}/report`, 'PUT', { reason, detail });
+      if ('hidden' in response) forgetPost(id);
+      else merge([response.item]);
+    },
     addComment: async (
       id: string,
       body: string,
@@ -284,15 +339,19 @@ export function useCommunityPosts() {
       category: string,
       clientRequestId: string,
       mediaId?: string,
+      announcement?: AnnouncementTarget,
     ) => {
-      const r = await request<{ item: ApiPost }>('/posts', 'POST', {
+      const r = await request<{ item: ApiPost }>(announcement ? '/announcements' : '/posts', 'POST', {
         body,
         category,
         clientRequestId,
         mediaIds: mediaId ? [mediaId] : [],
+        ...announcement,
       });
       merge([r.item]);
       setFeedIds((old) => [r.item.id, ...old.filter((id) => id !== r.item.id)]);
+      setOwnPostIds(old => [r.item.id, ...old.filter(id => id !== r.item.id)]);
+      if (announcement) void notifications.refreshNotifications();
     },
     upload: async (base64: string) =>
       request<{ id: string }>('/media', 'POST', { base64 }),

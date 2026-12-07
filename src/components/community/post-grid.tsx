@@ -10,7 +10,7 @@ function GridTile({ item, width, onOpen }: { item: ContentItem; width: number; o
   const [failed, setFailed] = useState(false);
   const image = item.photo && !failed;
   return <Pressable testID={`post-grid-${item.id}`} accessibilityRole="button" accessibilityLabel={`เปิด${item.kind === 'announcement' ? 'ประกาศ' : 'โพสต์'} ${item.title}`} onPress={onOpen} style={({ pressed }) => [g.tile, { width }, pressed && { opacity: 0.75 }]}>
-    {image ? <Image accessible={false} source={postPhotoSource(item.photo!)} onError={() => setFailed(true)} resizeMode="cover" style={[StyleSheet.absoluteFill, g.image]} /> : <View style={g.textTile}><Icon name={item.kind === 'announcement' ? 'school' : 'community'} color={colors.selected} large /><Text numberOfLines={4} style={g.textTitle}>{item.title}</Text></View>}
+    {image ? <Image accessible={false} source={postPhotoSource(item.photo!)} onError={() => setFailed(true)} resizeMode="cover" style={[StyleSheet.absoluteFill, g.image]} /> : <View style={g.textTile}><Icon name={item.kind === 'announcement' ? 'school' : 'community'} color={colors.accentInk} large /><Text numberOfLines={4} style={g.textTitle}>{item.title}</Text></View>}
     {image && <View style={g.caption}><Text numberOfLines={2} style={g.title}>{item.title}</Text></View>}
   </Pressable>;
 }
@@ -47,10 +47,10 @@ const g = StyleSheet.create({
   list: { flex: 1, minHeight: 0 },
   content: { gap: 2, paddingBottom: spacing.xxl },
   row: { gap: 2 },
-  tile: { aspectRatio: 3 / 4, overflow: 'hidden', backgroundColor: colors.gradientPurple, justifyContent: 'flex-end' },
+  tile: { aspectRatio: 3 / 4, overflow: 'hidden', backgroundColor: colors.selected, justifyContent: 'flex-end' },
   image: { width: '100%', height: '100%' },
   textTile: { flex: 1, padding: spacing.md, gap: spacing.sm, justifyContent: 'center' },
-  textTitle: { color: colors.nightText, fontSize: fontSize.label, lineHeight: lineHeight.label, fontWeight: '600' },
+  textTitle: { color: colors.ink, fontSize: fontSize.label, lineHeight: lineHeight.label, fontWeight: '600' },
   caption: { backgroundColor: colors.photoOverlay, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  title: { color: colors.nightText, fontSize: fontSize.caption, lineHeight: lineHeight.caption, fontWeight: '600' },
+  title: { color: colors.ink, fontSize: fontSize.caption, lineHeight: lineHeight.caption, fontWeight: '600' },
 });

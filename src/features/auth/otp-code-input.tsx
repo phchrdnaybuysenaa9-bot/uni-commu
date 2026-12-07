@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center', borderRadius: spacing.md,
     backgroundColor: colors.background, borderWidth: size.border, borderColor: colors.inputBorder,
   },
-  active: { borderColor: colors.purple, backgroundColor: colors.selected },
+  active: { borderColor: colors.accentInk, backgroundColor: colors.selected },
   invalid: { borderColor: colors.urgentText },
   disabled: { opacity: 0.5 },
   digit: { fontSize: fontSize.brand, color: colors.ink, fontWeight: '600', fontVariant: ['tabular-nums'] },

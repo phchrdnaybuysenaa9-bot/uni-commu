@@ -22,6 +22,6 @@ export function Frame({ title, subtitle, children, maxWidth }: { title: string; 
   const { contentWidth } = useResponsiveLayout();
   const community=useDemo();
   return <HeaderContext.Provider value={{ title, subtitle }}><SafeAreaView edges={['top', 'left', 'right']} style={s.safe}><StatusBar style="light" /><KeyboardAvoidingView style={s.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><View style={[s.frame, { maxWidth: maxWidth ?? contentWidth }]}>
-    {!!community.error && <View style={{padding:spacing.md,backgroundColor:colors.gradientPurple}}><Text accessibilityLiveRegion="assertive" style={{color:colors.nightText,fontSize:fontSize.label}}>{community.error}</Text><Pressable accessibilityRole="button" onPress={()=>void community.refresh()} style={{minHeight:size.touchTarget,justifyContent:'center'}}><Text style={{color:colors.selected}}>โหลดใหม่</Text></Pressable></View>}
+    {!!community.error && <View style={{padding:spacing.md,backgroundColor:colors.selected}}><Text accessibilityLiveRegion="assertive" style={{color:colors.ink,fontSize:fontSize.label}}>{community.error}</Text><Pressable accessibilityRole="button" onPress={()=>void community.refresh()} style={{minHeight:size.touchTarget,justifyContent:'center'}}><Text style={{color:colors.accentInk}}>โหลดใหม่</Text></Pressable></View>}
     {children}</View></KeyboardAvoidingView></SafeAreaView></HeaderContext.Provider>;
 }

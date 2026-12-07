@@ -26,6 +26,6 @@ const sources = {
 };
 export type IconName = keyof typeof sources;
 /** Local downloaded PNG assets, not SVG paths or an icon font. */
-export function Icon({ name, color = colors.purple, large = false }: { name: IconName; color?: ColorValue; large?: boolean }) {
+export function Icon({ name, color = colors.accentInk, large = false }: { name: IconName; color?: ColorValue; large?: boolean }) {
   return <Image accessible={false} source={sources[name]} resizeMode="contain" style={{ width: large ? size.tabIcon : size.icon, height: large ? size.tabIcon : size.icon, tintColor: color }} />;
 }

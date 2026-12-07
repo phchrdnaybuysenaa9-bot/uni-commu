@@ -5,31 +5,50 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, radius, size, fontSize } from '@/constants/design-tokens';
 import { Action } from './action';
 import { useResponsiveLayout } from '@/hooks/use-responsive-layout';
-export type FilterValues = { faculty: string; category: string; date: string };
-export const defaultFilters: FilterValues = { faculty: 'ทุกคณะ', category: 'ทั้งหมด', date: 'ทุกช่วงเวลา' };
-const groups: { key: keyof FilterValues; label: string; hint?: string; options: string[] }[] = [
-  { key: 'faculty', label: 'คณะ', hint: 'รวมประกาศส่วนกลางเสมอ', options: ['ทุกคณะ', 'วิทยาศาสตร์และเทคโนโลยี', 'บริหารธุรกิจ'] },
-  { key: 'category', label: 'หมวดหมู่', options: ['ทั้งหมด', 'บริการนักศึกษา', 'กิจกรรม', 'ทุนการศึกษา'] },
-  { key: 'date', label: 'วันที่', hint: 'อ้างอิงวันจำลอง 23 ต.ค. 2569', options: ['ทุกช่วงเวลา', 'วันนี้', '7 วันล่าสุด'] },
-];
+export type FilterValues = { program: string; category: string; date: string };
+export const defaultFilters: FilterValues = { program: 'ทุกสาขา', category: 'ทั้งหมด', date: 'ทุกช่วงเวลา' };
 /** Mount on open: draft edits are discarded on cancel/back/outside tap. */
-export function FilterOverlay({ value, onApply, onClose }: { value: FilterValues; onApply: (value: FilterValues) => void; onClose: () => void }) {
+export function FilterOverlay({ value, onApply, onClose,programNames }: { value: FilterValues; onApply: (value: FilterValues) => void; onClose: () => void;programNames:string[] }) {
   const [draft, setDraft] = useState(value);
+  const groups: {key:keyof FilterValues;label:string;hint?:string;options:string[]}[]=[
+    {key:'category',label:'หมวดหมู่',options:['ทั้งหมด','เรื่องเรียน','กิจกรรม','ชีวิตในมหาวิทยาลัย']},
+    {key:'date',label:'วันที่',hint:'ตามเวลาประเทศไทย',options:['ทุกช่วงเวลา','วันนี้','7 วันล่าสุด']},
+  ];
   const { isTabletLayout } = useResponsiveLayout();
   return <Modal transparent visible animationType="none" onRequestClose={onClose}>
     <SafeAreaView style={[f.overlay, isTabletLayout && f.tabletOverlay]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="ปิดตัวกรองโดยไม่บันทึก" />
       <View style={f.sheet} accessibilityViewIsModal>
-        <View style={f.header}><Text accessibilityRole="header" style={f.title}>เลือกข่าวที่สนใจ</Text><Action label="ปิด" onPress={onClose} /></View>
+        <View style={f.header}><Text accessibilityRole="header" style={f.title}>ตัวกรองประกาศ</Text><Action dark label="ปิด" onPress={onClose} /></View>
         <ScrollView style={f.scroll} contentContainerStyle={f.content} keyboardShouldPersistTaps="handled">
-          {groups.map(group => <View key={group.key} style={f.group}><Text style={f.label}>{group.label}</Text>{group.hint && <Text style={f.hint}>{group.hint}</Text>}<Chips values={group.options} value={draft[group.key]} onChange={option => setDraft(old => ({ ...old, [group.key]: option }))} /></View>)}
+          <View style={f.group}>
+            <Text style={f.label}>สาขาวิชา</Text>
+            <View accessibilityRole="radiogroup" accessibilityLabel="สาขาวิชา">
+              {['ทุกสาขา', ...programNames].map(program => {
+                const selected = draft.program === program;
+                return <Pressable key={program} accessibilityRole="radio" accessibilityState={{ checked: selected }}
+                  onPress={() => setDraft(old => ({ ...old, program }))}
+                  style={[f.program, selected && f.selectedProgram]}>
+                  <View style={[f.radio, selected && f.radioSelected]}>{selected && <View style={f.dot}/>}</View>
+                  <Text style={f.programName}>{program}</Text>
+                </Pressable>;
+              })}
+            </View>
+          </View>
+          {groups.map(group => <View key={group.key} style={f.group}><Text style={f.label}>{group.label}</Text>{group.hint && <Text style={f.hint}>{group.hint}</Text>}<Chips dark values={group.options} value={draft[group.key]} onChange={option => setDraft(old => ({ ...old, [group.key]: option }))} /></View>)}
         </ScrollView>
-        <View style={f.footer}><Action label="ล้างตัวเลือก" onPress={() => setDraft({ ...defaultFilters })} /><Action primary label="ใช้ตัวกรอง" icon="check" onPress={() => onApply(draft)} /></View>
+        <View style={f.footer}><Action dark label="ล้างตัวเลือก" onPress={() => setDraft({ ...defaultFilters })} /><Action primary label="ใช้ตัวกรอง" onPress={() => onApply(draft)} /></View>
       </View>
     </SafeAreaView>
   </Modal>;
 }
 const f = StyleSheet.create({
+  program: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: size.touchTarget, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.control },
+  programName: { flex: 1, color: colors.ink, fontSize: fontSize.label },
+  selectedProgram: { backgroundColor: colors.selected },
+  radio: { width: size.icon, height: size.icon, borderRadius: radius.full, borderWidth: size.border, borderColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
+  radioSelected: { borderColor: colors.accentInk },
+  dot: { width: spacing.sm, height: spacing.sm, borderRadius: radius.full, backgroundColor: colors.accentInk },
   overlay: { flex: 1, backgroundColor: colors.photoOverlay, justifyContent: 'flex-end', alignItems: 'center', padding: spacing.lg },
   tabletOverlay: { justifyContent: 'center', padding: spacing.xxxl },
   sheet: { width: '100%', maxWidth: size.contentWidth, maxHeight: '90%', backgroundColor: colors.surface, borderRadius: radius.card, overflow: 'hidden', flexShrink: 1 },

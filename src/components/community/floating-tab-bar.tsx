@@ -39,7 +39,7 @@ function TabButton({ label, icon, focused, badge, onPress, onLongPress, onArrow,
       }
     },
   } : {};
-  const color = focused ? colors.nightText : colors.nightMuted;
+  const color = focused ? colors.accentInk : colors.muted;
   return <Pressable
     {...webProps}
     ref={buttonRef}
@@ -70,8 +70,12 @@ export function FloatingTabBar({ state, descriptors, navigation, insets }: Botto
   const routes = state.routes.filter(route => destinations[route.name]);
   const currentRoute = state.routes[state.index];
   const from = (currentRoute?.params as { from?: string } | undefined)?.from;
-  const activeName = currentRoute?.name === 'saved' ? 'profile'
-    : currentRoute?.name === 'post/[id]' ? from === 'profile' ? 'profile' : 'explore'
+  const postTab = from === 'feed' ? 'announcements'
+    : from === 'reports' ? 'profile'
+      : from === 'profile' || from === 'notifications' ? from
+      : 'explore';
+  const activeName = currentRoute?.name === 'saved' || currentRoute?.name === 'admin' || currentRoute?.name === 'reports' ? 'profile'
+    : currentRoute?.name === 'post/[id]' ? postTab
       : currentRoute?.name;
   const activeIndex = routes.findIndex(route => route.name === activeName);
   const slotWidth = Math.max(0, width - spacing.sm * 2) / routes.length;
@@ -146,14 +150,14 @@ export function FloatingTabBar({ state, descriptors, navigation, insets }: Botto
 }
 
 const t = StyleSheet.create({
-  container: { paddingTop: spacing.sm, alignItems: 'center', backgroundColor: colors.gradientGray },
-  shadow: { width: '100%', maxWidth: size.tabletContentWidth, borderRadius: radius.full, boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, color: colors.authPhotoTint }] },
+  container: { paddingTop: spacing.sm, alignItems: 'center', backgroundColor: colors.surface },
+  shadow: { width: '100%', maxWidth: size.tabletContentWidth, borderRadius: radius.full, boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, color: colors.shadow }] },
   material: { borderRadius: radius.full, overflow: 'hidden' },
   fallback: { backgroundColor: colors.navigationGlass, borderWidth: size.border, borderColor: colors.navigationBorder },
   barContent: { height: barHeight, flexDirection: 'row', padding: spacing.sm },
   indicator: { position: 'absolute', top: spacing.sm, bottom: spacing.sm, left: spacing.sm, borderRadius: radius.full, backgroundColor: colors.navigationHighlight },
   tab: { flex: 1, minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.full },
   label: { fontSize: fontSize.caption, lineHeight: lineHeight.caption, fontWeight: '600', maxWidth: '100%' },
-  badge: { position: 'absolute', top: -spacing.xs, left: size.tabIcon - spacing.sm, minWidth: spacing.lg, minHeight: spacing.lg, paddingHorizontal: spacing.xs, borderRadius: radius.full, backgroundColor: colors.selected, justifyContent: 'center', alignItems: 'center' },
-  badgeText: { fontSize: fontSize.caption, lineHeight: spacing.lg, fontWeight: '700', color: colors.ink },
+  badge: { position: 'absolute', top: -spacing.xs, left: size.tabIcon - spacing.sm, minWidth: spacing.lg, minHeight: spacing.lg, paddingHorizontal: spacing.xs, borderRadius: radius.full, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' },
+  badgeText: { fontSize: fontSize.caption, lineHeight: spacing.lg, fontWeight: '700', color: colors.onAccent },
 });

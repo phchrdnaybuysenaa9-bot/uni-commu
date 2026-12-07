@@ -60,7 +60,7 @@ export function CommentsSheet({ postId, draft, onChangeDraft, onClose }: {
     return { roots, replies };
   }, [comments]);
   const replyingTo = comments.find(comment => comment.id === draft.replyTo);
-  const canSend = !!session && !!draft.text.trim() && !sending;
+  const canSend = !demo.readOnly&&!!session && !!draft.text.trim() && !sending;
 
   const close = useCallback(() => {
     if (closing) return;
@@ -128,7 +128,7 @@ export function CommentsSheet({ postId, draft, onChangeDraft, onClose }: {
             <View style={c.headerSpace} />
             <Text accessibilityRole="header" style={c.heading}>ความคิดเห็น <Text style={c.total}>{comments.length}</Text></Text>
             <Pressable accessibilityRole="button" accessibilityLabel="ปิดหน้าความคิดเห็น" onPress={close} style={c.closeButton}>
-              <View style={c.closeIcon}><Icon name="plus" color={colors.nightText} /></View>
+              <View style={c.closeIcon}><Icon name="plus" color={colors.ink} /></View>
             </Pressable>
           </View>
         </View>
@@ -146,34 +146,34 @@ export function CommentsSheet({ postId, draft, onChangeDraft, onClose }: {
             listRef.current?.scrollToEnd({ animated: !reduceMotion });
           }}
           ListEmptyComponent={<View style={c.empty}>
-            <Icon name="comment" color={colors.nightMuted} large />
+            <Icon name="comment" color={colors.muted} large />
             <Text style={c.emptyTitle}>ยังไม่มีความคิดเห็น</Text>
-            <Text style={c.emptyHint}>เริ่มบทสนทนาเป็นคนแรก</Text>
+            {!demo.readOnly&&<Text style={c.emptyHint}>เริ่มบทสนทนาเป็นคนแรก</Text>}
           </View>}
           renderItem={({ item }) => {
             const thread = replies.get(item.id) ?? [];
             const expanded = expandedThreads.includes(item.id);
             return <View style={c.thread}>
-              <CommentRow comment={item} onReply={() => replyTo(item)} onLike={() => demo.toggleCommentLike(postId, item.id)} />
+              <CommentRow comment={item} readOnly={demo.readOnly} onReply={() => replyTo(item)} onLike={() => demo.toggleCommentLike(postId, item.id)} />
               {thread.length > 0 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded} onPress={() => toggleThread(item.id)} style={c.threadToggle}>
                 <View style={c.threadLine} />
                 <Text style={c.threadLabel}>{expanded ? 'ซ่อนข้อความตอบกลับ' : `ดูข้อความตอบกลับ ${thread.length} รายการ`}</Text>
               </Pressable>}
-              {expanded && thread.map(comment => <CommentRow key={comment.id} comment={comment} reply onReply={() => replyTo(comment)} onLike={() => demo.toggleCommentLike(postId, comment.id)} />)}
+              {expanded && thread.map(comment => <CommentRow key={comment.id} comment={comment} reply readOnly={demo.readOnly} onReply={() => replyTo(comment)} onLike={() => demo.toggleCommentLike(postId, comment.id)} />)}
             </View>;
           }}
         />
-        <View style={[c.composer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        {!demo.readOnly&&<View style={[c.composer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           {!!(sendError||demo.error) && <Text accessibilityLiveRegion="assertive" style={c.replyNoticeText}>{sendError||demo.error}</Text>}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={c.reactions}>
             {quickReactions.map(emoji => <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={`เพิ่ม ${emoji} ในความคิดเห็น`} disabled={draft.text.length + emoji.length > 2000} onPress={() => onChangeDraft({ ...draft, text: `${draft.text}${emoji}` })} style={c.reactionButton}><Text style={c.emoji}>{emoji}</Text></Pressable>)}
           </ScrollView>
           {replyingTo && <View style={c.replyNotice}>
             <Text numberOfLines={2} style={c.replyNoticeText}>กำลังตอบกลับ {replyingTo.author}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="ยกเลิกการตอบกลับ" onPress={() => onChangeDraft({ ...draft, replyTo: null })} style={c.closeButton}><View style={c.closeIcon}><Icon name="plus" color={colors.nightMuted} /></View></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="ยกเลิกการตอบกลับ" onPress={() => onChangeDraft({ ...draft, replyTo: null })} style={c.closeButton}><View style={c.closeIcon}><Icon name="plus" color={colors.muted} /></View></Pressable>
           </View>}
           <View style={c.inputRow}>
-            <CommentAvatar name={session?.name ?? 'คุณ'} small />
+            <CommentAvatar name={session?.name ?? 'คุณ'} avatarUrl={session?.user.avatarUrl} small />
             <View style={c.inputShell}>
               <TextInput
                 ref={inputRef}
@@ -184,7 +184,7 @@ export function CommentsSheet({ postId, draft, onChangeDraft, onClose }: {
                 }}
                 accessibilityLabel="เขียนความคิดเห็น"
                 placeholder="เพิ่มความคิดเห็น…"
-                placeholderTextColor={colors.nightMuted}
+                placeholderTextColor={colors.muted}
                 multiline
                 editable={!sending}
                 maxLength={2000}
@@ -194,7 +194,8 @@ export function CommentsSheet({ postId, draft, onChangeDraft, onClose }: {
               <Pressable accessibilityRole="button" accessibilityLabel="ส่งความคิดเห็น" accessibilityState={{ disabled: !canSend }} disabled={!canSend} onPress={submit} style={c.sendButton}><Text style={[c.sendLabel, !canSend && c.sendDisabled]}>ส่ง</Text></Pressable>
             </View>
           </View>
-        </View>
+        </View>}
+        {demo.readOnly&&<View style={{height:Math.max(insets.bottom,spacing.md)}}/>}
       </Animated.View>
     </KeyboardAvoidingView>
   </Modal>;
@@ -202,14 +203,14 @@ export function CommentsSheet({ postId, draft, onChangeDraft, onClose }: {
 
 const c = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  sheet: { width: '100%', maxWidth: size.contentWidth, maxHeight: '100%', flexShrink: 1, backgroundColor: colors.gradientGray, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, overflow: 'hidden' },
+  sheet: { width: '100%', maxWidth: size.contentWidth, maxHeight: '100%', flexShrink: 1, backgroundColor: colors.surface, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, overflow: 'hidden' },
   tabletSheet: { marginBottom: spacing.lg, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
-  sheetHeader: { paddingTop: spacing.md, paddingHorizontal: spacing.sm, borderBottomWidth: size.border, borderBottomColor: colors.nightBorder },
-  handle: { alignSelf: 'center', width: size.touchTarget, height: spacing.xs, borderRadius: radius.full, backgroundColor: colors.nightMuted, marginBottom: spacing.xs },
+  sheetHeader: { paddingTop: spacing.md, paddingHorizontal: spacing.sm, borderBottomWidth: size.border, borderBottomColor: colors.border },
+  handle: { alignSelf: 'center', width: size.touchTarget, height: spacing.xs, borderRadius: radius.full, backgroundColor: colors.muted, marginBottom: spacing.xs },
   headingRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: spacing.xs },
   headerSpace: { width: size.touchTarget },
-  heading: { flex: 1, textAlign: 'center', fontSize: fontSize.section, lineHeight: lineHeight.heading, fontWeight: '700', color: colors.nightText },
-  total: { color: colors.nightMuted, fontSize: fontSize.label, fontWeight: '400' },
+  heading: { flex: 1, textAlign: 'center', fontSize: fontSize.section, lineHeight: lineHeight.heading, fontWeight: '700', color: colors.ink },
+  total: { color: colors.muted, fontSize: fontSize.label, fontWeight: '400' },
   closeButton: { minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
   closeIcon: { transform: [{ rotate: '45deg' }] },
   list: { flex: 1, minHeight: 0 },
@@ -217,21 +218,21 @@ const c = StyleSheet.create({
   emptyList: { flexGrow: 1, justifyContent: 'center' },
   thread: { gap: spacing.sm },
   threadToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: size.touchTarget, marginLeft: size.avatar + spacing.md },
-  threadLine: { width: spacing.xl, height: size.border, backgroundColor: colors.nightBorder },
-  threadLabel: { flexShrink: 1, fontSize: fontSize.caption, lineHeight: lineHeight.caption, fontWeight: '600', color: colors.nightMuted },
+  threadLine: { width: spacing.xl, height: size.border, backgroundColor: colors.border },
+  threadLabel: { flexShrink: 1, fontSize: fontSize.caption, lineHeight: lineHeight.caption, fontWeight: '600', color: colors.muted },
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxxl },
-  emptyTitle: { color: colors.nightText, fontSize: fontSize.section, lineHeight: lineHeight.heading, fontWeight: '600' },
-  emptyHint: { color: colors.nightMuted, fontSize: fontSize.label, lineHeight: lineHeight.label },
-  composer: { borderTopWidth: size.border, borderTopColor: colors.nightBorder, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs },
+  emptyTitle: { color: colors.ink, fontSize: fontSize.section, lineHeight: lineHeight.heading, fontWeight: '600' },
+  emptyHint: { color: colors.muted, fontSize: fontSize.label, lineHeight: lineHeight.label },
+  composer: { borderTopWidth: size.border, borderTopColor: colors.border, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs },
   reactions: { gap: spacing.xs, alignItems: 'center' },
   reactionButton: { minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: fontSize.brand, lineHeight: lineHeight.heading },
   replyNotice: { flexDirection: 'row', alignItems: 'center', paddingLeft: size.avatar, gap: spacing.sm },
-  replyNoticeText: { flex: 1, color: colors.nightMuted, fontSize: fontSize.caption, lineHeight: lineHeight.caption },
+  replyNoticeText: { flex: 1, color: colors.muted, fontSize: fontSize.caption, lineHeight: lineHeight.caption },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  inputShell: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end', borderWidth: size.border, borderColor: colors.nightBorder, borderRadius: radius.control, paddingLeft: spacing.lg },
-  input: { flex: 1, minWidth: 0, minHeight: size.touchTarget, maxHeight: 120, paddingTop: spacing.md, paddingBottom: spacing.md, paddingRight: spacing.xs, color: colors.nightText, fontSize: fontSize.body, lineHeight: lineHeight.label, textAlignVertical: 'top' },
+  inputShell: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end', borderWidth: size.border, borderColor: colors.border, borderRadius: radius.control, paddingLeft: spacing.lg },
+  input: { flex: 1, minWidth: 0, minHeight: size.touchTarget, maxHeight: 120, paddingTop: spacing.md, paddingBottom: spacing.md, paddingRight: spacing.xs, color: colors.ink, fontSize: fontSize.body, lineHeight: lineHeight.label, textAlignVertical: 'top' },
   sendButton: { minWidth: size.touchTarget, minHeight: size.touchTarget, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md },
-  sendLabel: { color: colors.selected, fontSize: fontSize.label, lineHeight: lineHeight.label, fontWeight: '700' },
-  sendDisabled: { color: colors.nightMuted },
+  sendLabel: { color: colors.accentInk, fontSize: fontSize.label, lineHeight: lineHeight.label, fontWeight: '700' },
+  sendDisabled: { color: colors.muted },
 });

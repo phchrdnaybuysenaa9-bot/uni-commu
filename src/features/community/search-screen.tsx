@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { colors, fontSize, lineHeight, radius, size, spacing } from '@/constants/design-tokens';
 import { Frame, Icon } from '@/components/community';
 import { PostGrid } from '@/components/community/post-grid';
@@ -11,13 +11,14 @@ import type { ContentItem } from './mock-data';
 export function SearchScreen() {
   const {session}=useAuth();
   const token=session?.token;
+  const focused = useIsFocused();
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
   const [results,setResults]=useState<{term:string;items:ContentItem[];cursor:string|null;error:string}>({term:'\0',items:[],cursor:null,error:''});
   const [loadingMore,setLoadingMore]=useState(false);
   const busy=useRef(false);
   useEffect(()=>{
-    if(!token)return;
+    if(!token||!focused)return;
     let current=true;
     const timer=setTimeout(()=>{
       void communityRequest<{items:ApiPost[];nextCursor:string|null}>(token,`/posts?q=${encodeURIComponent(term)}&limit=30`).then(page=>{
@@ -25,7 +26,7 @@ export function SearchScreen() {
       }).catch(e=>{if(current)setResults({term,items:[],cursor:null,error:e instanceof Error?e.message:'ค้นหาไม่ได้ กรุณาลองอีกครั้ง'});});
     },250);
     return ()=>{current=false;clearTimeout(timer);};
-  },[term,token]);
+  },[term,token,focused]);
   const searching=results.term!==term;
   const items=results.term===term?results.items:[];
   async function loadMore(){
@@ -39,9 +40,9 @@ export function SearchScreen() {
   }
   const header = <View style={q.header}>
     <View style={q.search}>
-      <Icon name="search" color={colors.nightMuted} />
-      <TextInput accessibilityLabel="ค้นหาโพสต์ แท็ก หรือหัวข้อที่สนใจ" placeholder="ค้นหาโพสต์หรือแท็ก" placeholderTextColor={colors.nightMuted} value={query} onChangeText={setQuery} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} style={q.input} />
-      {!!query && <Pressable accessibilityRole="button" accessibilityLabel="ล้างคำค้นหา" onPress={() => setQuery('')} style={q.clear}><View style={q.closeIcon}><Icon name="plus" color={colors.nightMuted} /></View></Pressable>}
+      <Icon name="search" color={colors.muted} />
+      <TextInput accessibilityLabel="ค้นหาโพสต์ แท็ก หรือหัวข้อที่สนใจ" placeholder="ค้นหาโพสต์หรือแท็ก" placeholderTextColor={colors.muted} value={query} onChangeText={setQuery} returnKeyType="search" onSubmitEditing={Keyboard.dismiss} style={q.input} />
+      {!!query && <Pressable accessibilityRole="button" accessibilityLabel="ล้างคำค้นหา" onPress={() => setQuery('')} style={q.clear}><View style={q.closeIcon}><Icon name="plus" color={colors.muted} /></View></Pressable>}
     </View>
     {!!term && <Text accessibilityLiveRegion="polite" style={q.summary}>{searching?'กำลังค้นหา…':results.error||`พบ ${items.length}${results.cursor?'+':''} โพสต์สำหรับ “${query.trim()}”`}</Text>}
   </View>;
@@ -51,10 +52,10 @@ export function SearchScreen() {
 }
 
 const q = StyleSheet.create({
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.sm },
-  search: { flexDirection: 'row', alignItems: 'center', minHeight: size.touchTarget, paddingLeft: spacing.lg, gap: spacing.sm, borderRadius: radius.full, backgroundColor: colors.nightInput },
-  input: { flex: 1, minWidth: 0, color: colors.nightText, minHeight: size.touchTarget, fontSize: fontSize.body, lineHeight: lineHeight.body, paddingVertical: spacing.sm, paddingRight: spacing.md },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
+  search: { flexDirection: 'row', alignItems: 'center', minHeight: size.touchTarget, paddingLeft: spacing.lg, gap: spacing.sm, borderRadius: radius.full, backgroundColor: colors.field },
+  input: { flex: 1, minWidth: 0, color: colors.ink, minHeight: size.touchTarget, fontSize: fontSize.body, lineHeight: lineHeight.body, paddingVertical: spacing.sm, paddingRight: spacing.md },
   clear: { minWidth: size.touchTarget, minHeight: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
   closeIcon: { transform: [{ rotate: '45deg' }] },
-  summary: { color: colors.nightMuted, fontSize: fontSize.caption, lineHeight: lineHeight.caption },
+  summary: { color: colors.muted, fontSize: fontSize.caption, lineHeight: lineHeight.caption },
 });

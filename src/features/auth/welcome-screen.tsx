@@ -33,7 +33,6 @@ export function WelcomeScreen({ onContinue }: { onContinue: (step: 'login' | 're
               <WelcomeArtwork ready={artworkReady} />
             </View>
             <Link href="https://storyset.com/illustration/group-discussion/amico" target="_blank" style={styles.credit}>ภาพประกอบโดย Storyset</Link>
-            <Text style={styles.note}>ฟีดชุมชนใช้ข้อมูลจำลอง</Text>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -43,18 +42,17 @@ export function WelcomeScreen({ onContinue }: { onContinue: (step: 'login' | 're
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.purple },
+  screen: { flex: 1, backgroundColor: colors.background },
   scroll: { flexGrow: 1 },
   shell: { flexGrow: 1, width: '100%', maxWidth: size.contentWidth, alignSelf: 'center', paddingTop: spacing.xxxl },
   brand: { alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xxxl },
-  name: { fontSize: fontSize.brand, fontWeight: '800', color: colors.surface },
-  copy: { paddingHorizontal: spacing.xxxl, gap: spacing.lg },
-  title: { fontSize: fontSize.display, lineHeight: 48, fontWeight: '700', color: colors.surface },
-  subtitle: { fontSize: fontSize.body, lineHeight: lineHeight.body, color: colors.nightText },
-  start: { alignSelf: 'flex-start', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: spacing.xxl, backgroundColor: colors.surface, borderRadius: radius.control, marginTop: spacing.sm },
-  startText: { fontSize: fontSize.body, fontWeight: '700', color: colors.purple },
+  name: { fontSize: fontSize.brand, fontWeight: '800', color: colors.ink },
+  copy: { paddingHorizontal: spacing.xxl, gap: spacing.lg },
+  title: { fontSize: fontSize.display, lineHeight: 48, fontWeight: '700', color: colors.ink },
+  subtitle: { fontSize: fontSize.body, lineHeight: lineHeight.body, color: colors.muted },
+  start: { alignSelf: 'flex-start', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: spacing.xxl, backgroundColor: colors.accent, borderRadius: radius.control, marginTop: spacing.sm },
+  startText: { fontSize: fontSize.body, fontWeight: '700', color: colors.onAccent },
   pressed: { opacity: 0.8 },
   artwork: { flexGrow: 1, minHeight: 280, marginTop: spacing.xl, overflow: 'hidden' },
-  credit: { color: colors.nightText, fontSize: fontSize.caption, textAlign: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.md, textDecorationLine: 'underline', minHeight: size.touchTarget },
-  note: { fontSize: fontSize.caption, lineHeight: lineHeight.caption, textAlign: 'center', color: colors.nightText, padding: spacing.md },
+  credit: { color: colors.ink, fontSize: fontSize.caption, textAlign: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.md, textDecorationLine: 'underline', minHeight: size.touchTarget },
 });

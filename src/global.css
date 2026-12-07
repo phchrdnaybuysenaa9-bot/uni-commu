@@ -1,6 +1,8 @@
 @import './design-tokens.css';
 
 :root {
+  color-scheme: dark;
+  background-color: var(--colors-background);
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
     Segoe UI Symbol, Noto Color Emoji;
@@ -16,12 +18,12 @@
 }
 
 [data-post-action]:focus-visible {
-  outline: 2px solid var(--colors-purple);
+  outline: 2px solid var(--colors-accent-ink);
   outline-offset: 2px;
 }
 
 [data-post-action='dark']:focus-visible {
-  outline-color: var(--colors-night-text);
+  outline-color: var(--colors-accent-ink);
 }
 
 [data-post-action][data-pointer-focus='true']:focus {
@@ -39,13 +41,13 @@
 }
 
 [data-navigation-tab]:focus-visible {
-  outline: 2px solid var(--colors-night-text);
+  outline: 2px solid var(--colors-accent-ink);
   outline-offset: -2px;
 }
 
 @media (prefers-reduced-transparency: reduce) {
   [data-navigation-glass] {
-    background-color: var(--colors-gradient-gray);
+    background-color: var(--colors-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
