@@ -4,24 +4,23 @@
     "slug": "uni-commu",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/images/branding/unicommu-logo-v1.png",
+    "icon": "./assets/images/branding/science-faculty-icon.png",
     "scheme": "unicommu",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "requireFullScreen": false,
-      "icon": "./assets/images/branding/unicommu-logo-v1.png"
+      "requireFullScreen": false
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#7747B8",
-        "foregroundImage": "./assets/images/branding/unicommu-logo-v1.png"
+        "backgroundColor": "#19161F",
+        "foregroundImage": "./assets/images/branding/science-faculty-adaptive.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/branding/unicommu-logo-v1.png"
+      "favicon": "./assets/images/branding/science-faculty-crest.png"
     },
     "plugins": [
       "expo-router",
@@ -29,8 +28,8 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#7747B8",
-          "image": "./assets/images/branding/unicommu-logo-v1.png",
+          "backgroundColor": "#15121A",
+          "image": "./assets/images/branding/science-faculty-crest.png",
           "imageWidth": 104
         }
       ]
